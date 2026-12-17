@@ -122,6 +122,35 @@ const t = (name, fn) => Promise.resolve().then(fn).then(() => { passed++; consol
     assert.ok(/segment/.test(n[1].text));
   });
 
+
+  await t('Gemini 404 -> lists models, switches to a Flash model and retries once (counted in the meter)', async () => {
+    const P = require('../src/providers.js');
+    const seen = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async (url) => {
+      seen.push(String(url));
+      const ok = (o) => ({ ok: true, status: 200, json: async () => o });
+      if (/\/models\?pageSize/.test(url)) return ok({ models: [
+        { name: 'models/gemini-3.8-flash', supportedGenerationMethods: ['generateContent'] },
+        { name: 'models/gemini-3.5-flash-lite', supportedGenerationMethods: ['generateContent'] },
+        { name: 'models/gemini-3-flash-preview', supportedGenerationMethods: ['generateContent'] },
+        { name: 'models/text-embedding-9', supportedGenerationMethods: ['embedContent'] } ] });
+      if (/gemini-old:generateContent/.test(url)) return { ok: false, status: 404, json: async () => ({ error: { message: 'model not found' } }) };
+      return ok({ candidates: [{ content: { parts: [{ text: '[]' }] } }], usageMetadata: { totalTokenCount: 77 } });
+    };
+    try {
+      const meter = { mode: 'live', calls: 0, tokens: 0, models: [] };
+      const cfg = { provider: 'gemini', key: 'test', model: 'gemini-old' };
+      const call = P.makeChain([cfg], meter);
+      const r = await call('hello');
+      assert.strictEqual(r.usage.tokens, 77);
+      assert.strictEqual(cfg.model, 'gemini-3.5-flash-lite');   // lightest stable flash, not preview, not embed
+      assert.ok(cfg.switched);
+      assert.strictEqual(meter.calls, 2);                        // original attempt + one retry
+      assert.deepStrictEqual(meter.models, ['gemini:gemini-3.5-flash-lite']);
+    } finally { globalThis.fetch = realFetch; }
+  });
+
   await t('markdown export lists only accepted verified quotes in the evidence section', () => {
     const all = [];
     SAMPLES.forEach(s => C.verifyFindings(DEMO[s.id].map(x => Object.assign({}, x)), C.parseTranscript(s.text), s.id).forEach((f, i) => { f.decision = i % 2 ? 'reject' : 'accept'; all.push(f); }));

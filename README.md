@@ -18,7 +18,7 @@ Open the live page (GitHub Pages link in the Devpost submission) or open `index.
 Pick one or more. They are tried in order if one fails (quota, network, bad key).
 | Provider | What you need | Notes |
 |---|---|---|
-| Gemini (Google AI Studio free tier) | a free API key | default model `gemini-2.5-flash`, editable |
+| Gemini (Google AI Studio free tier) | a free API key | default model `gemini-3.5-flash-lite`, editable. If Google retires a model (HTTP 404), the app asks the API which Flash models your key can use and retries once |
 | Groq (free tier) | a free API key | default model `openai/gpt-oss-20b`, editable |
 | Ollama (local, offline) | `ollama pull qwen3:8b`, then start Ollama with `OLLAMA_ORIGINS=*` so the page may call it | runs on 8 GB RAM class machines per Ollama's model pages |
 

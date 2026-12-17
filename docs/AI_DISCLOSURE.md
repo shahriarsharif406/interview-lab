@@ -4,7 +4,7 @@
 | Mode | Model / provider | Role | Plan | Calls per run (5 transcripts) | Tokens per run |
 |---|---|---|---|---|---|
 | Demo (default) | none | replays a cached result; verifier and audit are plain code | n/a | 0 | 0 |
-| Live, option 1 | Google Gemini via AI Studio, default `gemini-2.5-flash` (editable) | proposes candidate findings as JSON: hypothesis, stance, quote | free tier, user's own key | 5 (1 per transcript) | about 2,500 (estimate) |
+| Live, option 1 | Google Gemini via AI Studio, default `gemini-3.5-flash-lite` (editable; if the model returns 404 the app lists the key's available Flash models, picks the lightest stable one and retries, which counts as one extra call) | proposes candidate findings as JSON: hypothesis, stance, quote | free tier, user's own key | 5 (1 per transcript) | about 2,500 (estimate) |
 | Live, option 2 | Groq, default `openai/gpt-oss-20b` (editable) | same role, used if option 1 fails | free tier, user's own key | 5 | about 2,500 (estimate) |
 | Live, option 3 | Ollama running `qwen3:8b` locally (editable) | same role, fully offline | free, open-weight | 5 | about 2,500 (estimate) |
 

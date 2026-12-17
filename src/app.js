@@ -66,13 +66,13 @@
   async function runAnalysis() {
     if (!state.locked) { $('runmsg').textContent = 'Lock your hypotheses first (step 1).'; $('s1').scrollIntoView(); return; }
     var m = mode(), meter = { mode: m, calls: 0, tokens: 0, models: [] };
-    var call = null;
+    var call = null, liveCfgs = [];
     if (m === 'live') {
       var cfgs = liveConfigs();
       if (!cfgs.length) { $('runmsg').textContent = 'Add at least one free key, or tick Ollama.'; return; }
-      call = Providers.makeChain(cfgs, meter);
+      call = Providers.makeChain(cfgs, meter); liveCfgs = cfgs;
     }
-    $('run').disabled = true; $('runmsg').textContent = 'Running...'; stage(1);
+    $('run').disabled = true; $('runmsg').textContent = 'Running...'; delete $('runmsg').dataset.note; stage(1);
     var t0 = performance.now(), findings = [], items = [], total = 0, risky = 0, good = 0, failed = [];
     for (var i = 0; i < state.transcripts.length; i++) {
       var t = state.transcripts[i];
@@ -94,10 +94,11 @@
     }
     findings.forEach(function (f) { if (!f.verified) f.decision = 'reject'; });
     state.findings = findings; state.audit = { items: items, total: total, risky: risky, good: good };
+    liveCfgs.forEach(function (c) { if (c.switched && c.provider === 'gemini') { $('gModel').value = c.model; $('runmsg').dataset.note = 'Gemini model switched to ' + c.model + ' (the chosen one was not available for your key).'; } });
     state.usage = meter; state.runSeconds = m === 'live' ? (performance.now() - t0) / 1000 : 0;
     state.reviewStart = performance.now();
     $('run').disabled = false;
-    $('runmsg').textContent = failed.length ? 'Done with problems: ' + failed.join(' | ') : 'Done. Now review each finding below.';
+    $('runmsg').textContent = (failed.length ? 'Done with problems: ' + failed.join(' | ') : 'Done. Now review each finding below.') + ($('runmsg').dataset.note ? ' ' + $('runmsg').dataset.note : '');
     ['s4', 's5', 's6'].forEach(function (id) { $(id).hidden = false; });
     stage(2); renderAll(); $('s4').scrollIntoView();
   }
@@ -158,7 +159,7 @@
       v.map(function (x) { return '<div class="row"><div><b>' + x.key + '</b> ' + esc(x.text) + '</div><div>' + plural(x.supportInterviews) + '</div><div>' + plural(x.contradictInterviews) + '</div><div><b>' + esc(x.label) + '</b></div></div>'; }).join('') +
       '<p class="hint">Counts use only findings you accepted, that code verified, and that are not answers to risky questions.</p>';
     var u = state.usage;
-    $('usage').innerHTML = '<b>AI usage this run</b> (feeds the disclosure): mode <b>' + esc(u.mode) + '</b>, model calls <b>' + u.calls + '</b>, approx tokens <b>' + u.tokens + '</b>, models: ' + esc(u.models.join(', ') || 'none (cached demo replay, no model called)') + '.';
+    $('usage').innerHTML = '<b>AI usage this run</b> (feeds the disclosure): mode <b>' + esc(u.mode) + '</b>, model calls <b>' + u.calls + '</b>, approx tokens <b>' + u.tokens + '</b>, models: ' + esc(u.models.join(', ') || (u.mode === 'live' ? 'none succeeded' : 'none (cached demo replay, no model called)')) + '.';
     var review = state.reviewStart ? (performance.now() - state.reviewStart) / 1000 : 0;
     var words = state.transcripts.reduce(function (n, t) { return n + wc(t.text); }, 0), base, baseLabel;
     if (state.measured) {
@@ -172,6 +173,8 @@
     $('saved').innerHTML = '<b>Time-saved estimate</b>: ' + baseLabel +
       (u.mode === 'demo'
         ? '. Demo replay calls no model, so no saving is claimed here. Run Live mode to measure agent run time plus your review time.'
+        : !u.models.length
+        ? '. No model call succeeded in this run, so no saving is claimed.'
         : '. Measured here: agent run ' + fmt(state.runSeconds) + ' + your review so far ' + fmt(review) + ' = ' + fmt(mine) + '.' + (base > mine ? ' Estimated saving about <b>' + fmt(base - mine) + '</b>.' : ''));
     var nx = Core.nextSteps(v);
     $('nextsteps').innerHTML = '<b>What to do next</b><ul>' + nx.map(function (n) { return '<li><b>' + n.key + '</b>: ' + esc(n.text) + '</li>'; }).join('') + '</ul>';
