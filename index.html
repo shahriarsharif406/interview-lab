@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interview Lab - every finding tied to a quote the code verified</title>
+<meta name="description" content="A free-model agent that turns customer interviews into findings, each tied to a verbatim quote verified in code, with a human accept/reject checkpoint.">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="hero-text">
+    <p class="kicker">AI Agents for Founders Challenge</p>
+    <h1>Interview Lab</h1>
+    <p class="tag">Every finding must carry a real quote. <b>Code checks the quote</b>, you make the call.</p>
+    <div class="pills"><span class="pill">Free models only</span><span class="pill">No key needed for the demo</span><span class="pill">You approve every finding</span></div>
+  </div>
+  <div class="scene" aria-hidden="true">
+    <div class="cube">
+      <div class="face f1">QUOTE</div><div class="face f2">VERIFY</div><div class="face f3">YOU</div>
+      <div class="face f4">QUOTE</div><div class="face f5">VERIFY</div><div class="face f6">YOU</div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="s1">
+    <h2><span class="num">1</span> Write your hypotheses first</h2>
+    <p class="hint">Lock what you believe <i>before</i> the agent shows you anything. This is the anti-confirmation-bias checkpoint.</p>
+    <div id="hyps"></div>
+    <button id="lock" class="btn">Lock hypotheses</button>
+    <span id="lockmsg" class="msg"></span>
+  </section>
+
+  <section class="card" id="s2">
+    <h2><span class="num">2</span> Interview transcripts</h2>
+    <p class="hint">5 synthetic interviews are loaded (invented for this demo). Use <code>Founder:</code> and <code>Name:</code> lines. Do not paste real people's personal data.</p>
+    <div id="tlist"></div>
+    <details><summary>Add your own transcript</summary>
+      <input id="newTitle" placeholder="Title, e.g. Sam, designer">
+      <textarea id="newText" rows="6" placeholder="Founder: ...&#10;Sam: ..."></textarea>
+      <button id="addT" class="btn small">Add transcript</button>
+    </details>
+  </section>
+
+  <section class="card" id="s3">
+    <h2><span class="num">3</span> Run the agent</h2>
+    <div class="modes">
+      <label><input type="radio" name="mode" value="demo" checked> Demo (cached run, no key, no quota)</label>
+      <label><input type="radio" name="mode" value="live"> Live (your own free key or local Ollama)</label>
+    </div>
+    <div id="live" hidden>
+      <p class="hint">Providers are tried top to bottom; empty ones are skipped. Keys stay in this page's memory only.</p>
+      <div class="grid3">
+        <fieldset><legend>Gemini (Google AI Studio free tier)</legend>
+          <input id="gKey" type="password" placeholder="API key" autocomplete="off"><input id="gModel" value="gemini-2.5-flash" aria-label="Gemini model"></fieldset>
+        <fieldset><legend>Groq (free tier)</legend>
+          <input id="qKey" type="password" placeholder="API key" autocomplete="off"><input id="qModel" value="openai/gpt-oss-20b" aria-label="Groq model"></fieldset>
+        <fieldset><legend>Ollama (local, fully offline)</legend>
+          <input id="oUrl" value="http://localhost:11434" aria-label="Ollama URL"><input id="oModel" value="qwen3:8b" aria-label="Ollama model"><label class="chk"><input type="checkbox" id="oOn"> use Ollama</label></fieldset>
+      </div>
+    </div>
+    <button id="run" class="btn big">Run analysis</button>
+    <span id="runmsg" class="msg"></span>
+  </section>
+
+  <section class="card" id="s4" hidden>
+    <h2><span class="num">4</span> Your checkpoint: accept or reject every finding</h2>
+    <p class="hint">Nothing reaches the report until you decide. Quotes that code could not find verbatim are marked and cannot be accepted.</p>
+    <div id="findings"></div>
+  </section>
+
+  <section class="card" id="s5" hidden>
+    <h2><span class="num">5</span> How good were your questions?</h2>
+    <p class="hint">Rule-based audit (no model call). Past-behaviour questions give evidence; hypothetical and leading ones give opinions.</p>
+    <div id="audit"></div>
+  </section>
+
+  <section class="card" id="s6" hidden>
+    <h2><span class="num">6</span> Verdicts, usage and report</h2>
+    <div id="verdicts"></div>
+    <div id="usage" class="usage"></div>
+    <div id="saved" class="usage"></div>
+    <button id="export" class="btn big" disabled>Download report (.md)</button>
+    <span id="expmsg" class="msg"></span>
+  </section>
+</main>
+<footer>Interview Lab is a decision aid, not an oracle. Evidence strength comes from your accepted, code-verified quotes only. <a href="https://github.com/shahariar-ai/interview-lab">Source</a></footer>
+
+<script src="data/samples.js"></script>
+<script src="data/demo-run.js"></script>
+<script src="src/core.js"></script>
+<script src="src/providers.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>

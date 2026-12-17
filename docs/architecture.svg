@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b2bff"/><stop offset="0.55" stop-color="#ff3d81"/><stop offset="1" stop-color="#ff8a3d"/></linearGradient>
+    <marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d1030"/></marker>
+  </defs>
+  <rect width="1200" height="640" fill="url(#bg)"/>
+  <text x="40" y="52" font-size="30" font-weight="800" fill="#fff">Interview Lab - architecture (everything runs in the browser)</text>
+
+  <g stroke="#1d1030" stroke-width="3">
+    <rect x="40" y="90" width="230" height="120" rx="14" fill="#fff3b0"/>
+    <rect x="40" y="250" width="230" height="120" rx="14" fill="#fff3b0"/>
+    <rect x="330" y="150" width="250" height="140" rx="14" fill="#ffb703"/>
+    <rect x="330" y="330" width="250" height="110" rx="14" fill="#00c9a7"/>
+    <rect x="650" y="90" width="260" height="120" rx="14" fill="#fff3b0"/>
+    <rect x="650" y="250" width="260" height="140" rx="14" fill="#00c9a7"/>
+    <rect x="650" y="430" width="260" height="100" rx="14" fill="#fff3b0"/>
+    <rect x="960" y="150" width="200" height="140" rx="14" fill="#ffb703"/>
+    <rect x="960" y="340" width="200" height="130" rx="14" fill="#fff3b0"/>
+    <rect x="40" y="420" width="230" height="110" rx="14" fill="#fff3b0"/>
+  </g>
+  <g font-size="17" fill="#1d1030" font-weight="700">
+    <text x="58" y="120">1. Founder hypotheses</text><text x="58" y="146" font-weight="400" font-size="14">written and LOCKED before</text><text x="58" y="166" font-weight="400" font-size="14">the agent runs</text>
+    <text x="58" y="280">2. Transcripts</text><text x="58" y="306" font-weight="400" font-size="14">5 synthetic samples or the</text><text x="58" y="326" font-weight="400" font-size="14">founder's own (text only)</text>
+    <text x="348" y="182">3. Agent (core.js)</text><text x="348" y="208" font-weight="400" font-size="14">one prompt per transcript</text><text x="348" y="228" font-weight="400" font-size="14">returns JSON findings:</text><text x="348" y="248" font-weight="400" font-size="14">hypothesis, stance, quote</text>
+    <text x="348" y="362">Rule-based question audit</text><text x="348" y="388" font-weight="400" font-size="14">no model call: flags leading,</text><text x="348" y="408" font-weight="400" font-size="14">hypothetical, pitching</text>
+    <text x="668" y="120">Free model chain</text><text x="668" y="146" font-weight="400" font-size="14">Gemini free tier -> Groq free</text><text x="668" y="166" font-weight="400" font-size="14">-> Ollama (local). Demo mode:</text><text x="668" y="186" font-weight="400" font-size="14">cached run, no model at all</text>
+    <text x="668" y="282">4. CODE VERIFIER</text><text x="668" y="308" font-weight="400" font-size="14">quote must appear verbatim in</text><text x="668" y="328" font-weight="400" font-size="14">ONE interviewee turn, else it is</text><text x="668" y="348" font-weight="400" font-size="14">marked NOT VERIFIED. Answers to</text><text x="668" y="368" font-weight="400" font-size="14">risky questions get a weak tag</text>
+    <text x="668" y="462">Usage meter</text><text x="668" y="488" font-weight="400" font-size="14">calls, tokens, models per run</text><text x="668" y="508" font-weight="400" font-size="14">-> AI Disclosure numbers</text>
+    <text x="978" y="182">5. HUMAN CHECK</text><text x="978" y="208" font-weight="400" font-size="14">founder accepts or</text><text x="978" y="228" font-weight="400" font-size="14">rejects EVERY finding;</text><text x="978" y="248" font-weight="400" font-size="14">export locked until done</text>
+    <text x="978" y="372">6. Report (.md)</text><text x="978" y="398" font-weight="400" font-size="14">accepted + verified</text><text x="978" y="418" font-weight="400" font-size="14">evidence, verdict per</text><text x="978" y="438" font-weight="400" font-size="14">hypothesis, audit trail</text>
+    <text x="58" y="452">Privacy</text><text x="58" y="478" font-weight="400" font-size="14">no server or database;</text><text x="58" y="498" font-weight="400" font-size="14">keys stay in page memory;</text><text x="58" y="518" font-weight="400" font-size="14">only your provider sees it</text>
+  </g>
+  <g stroke="#1d1030" stroke-width="3" fill="none" marker-end="url(#ar)">
+    <path d="M270,150 L330,200"/><path d="M270,310 L330,250"/>
+    <path d="M580,200 L650,150"/><path d="M580,235 L650,300"/>
+    <path d="M910,320 L960,230"/><path d="M1060,290 L1060,340"/>
+    <path d="M455,290 L455,330"/><path d="M780,210 L780,250"/><path d="M780,390 L780,430"/>
+  </g>
+  <text x="40" y="600" font-size="15" fill="#fff">Free models only. No paid credits at runtime. Demo mode needs no key and calls no model.</text>
+</svg>
