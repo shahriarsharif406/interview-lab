@@ -13,3 +13,6 @@
 **Frugality and access.** Demo mode needs no key and no quota. Live mode runs on free tiers or fully offline with an open-weight model. One run is about five short calls.
 
 **Limits.** English transcripts only. Free-tier limits and model names change; defaults are editable. Not a substitute for talking to customers or for statistical evidence: five interviews can suggest, not prove.
+
+## Measured limits of the verifier
+See [EVAL.md](EVAL.md). On our own small test the verifier behaved as designed. Its known weakness is a real but out-of-context fragment: it is verbatim, so it passes. The weak-evidence flag covers some of these, the rest rely on the human checkpoint. The question audit is English-only, so French transcripts get verification but no audit.

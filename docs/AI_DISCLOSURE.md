@@ -9,6 +9,7 @@
 | Live, option 3 | Ollama running `qwen3:8b` locally (editable) | same role, fully offline | free, open-weight | 5 | about 2,500 (estimate) |
 
 - Worst case (every provider tried for every transcript): 15 calls. The in-app usage meter counts every attempt and every token the provider reports, and prints the numbers after each run.
+- The runtime prompt also asks the model for a one-line "why" per finding. It is shown to the founder as unchecked model text and never affects verification or verdicts. This adds a few tokens per finding, so the estimate below is slightly low.
 - Token estimate: the real prompts for the 5 sample transcripts are about 1,950 tokens in total, plus about 570 tokens of output in the cached demo result, so about 2,500 per run. Computed as characters divided by 4. It has **not** been measured against a live provider (the build environment cannot reach those hosts), so treat it as an estimate. The live meter shows the real number.
 - No paid credits, no paid plans and no paid API are used at runtime. Defaults are editable, so if a provider renames or retires a model the user can type another free one.
 - Free tiers may use inputs to improve provider models. The synthetic transcripts are invented, so nothing private is sent. Use Ollama for anything sensitive.

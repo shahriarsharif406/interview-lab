@@ -13,9 +13,10 @@
     <p class="kicker">AI Agents for Founders Challenge</p>
     <h1>Interview Lab</h1>
     <p class="tag">Every finding must carry a real quote. <b>Code checks the quote</b>, you make the call.</p>
+    <button id="guide" class="btn big" style="margin:10px 0 6px">Try it in 60 seconds</button><p class="hint" id="guidemsg">Locks the sample hypotheses, runs the cached demo, and takes you to the checkpoint. You still decide every finding.</p>
     <div class="pills"><span class="pill">Free models only</span><span class="pill">No key needed for the demo</span><span class="pill">You approve every finding</span></div>
   </div>
-  <div class="scene" aria-hidden="true">
+  <div class="scene" id="scene" data-stage="0" aria-hidden="true">
     <div class="cube">
       <div class="face f1">QUOTE</div><div class="face f2">VERIFY</div><div class="face f3">YOU</div>
       <div class="face f4">QUOTE</div><div class="face f5">VERIFY</div><div class="face f6">YOU</div>
@@ -36,6 +37,7 @@
     <h2><span class="num">2</span> Interview transcripts</h2>
     <p class="hint">5 synthetic interviews are loaded (invented for this demo). Use <code>Founder:</code> and <code>Name:</code> lines. Do not paste real people's personal data.</p>
     <div id="tlist"></div>
+    <button id="addFr" class="btn small">Add French sample (T6)</button> <span class="hint">The verifier works with accents and guillemets. The question audit below is English-only.</span>
     <details><summary>Add your own transcript</summary>
       <input id="newTitle" placeholder="Title, e.g. Sam, designer">
       <textarea id="newText" rows="6" placeholder="Founder: ...&#10;Sam: ..."></textarea>
@@ -79,8 +81,15 @@
   <section class="card" id="s6" hidden>
     <h2><span class="num">6</span> Verdicts, usage and report</h2>
     <div id="verdicts"></div>
+    <div id="nextsteps" class="usage"></div>
+    <div id="mirror" class="usage"></div>
     <div id="usage" class="usage"></div>
     <div id="saved" class="usage"></div>
+    <div id="stopwatch" class="usage"><b>Measure your own baseline</b>: pick a transcript, time yourself coding it by hand (quotes + which hypothesis), then enter the minutes.
+      <div class="sw"><select id="swT" aria-label="Transcript you timed"></select>
+      <button id="swBtn" class="btn small">Start timer</button>
+      <input id="swMin" type="number" min="0.5" step="0.5" placeholder="minutes" aria-label="Minutes you measured" style="width:100px;display:inline">
+      <button id="swSave" class="btn small">Use my measurement</button> <span id="swMsg" class="msg"></span></div></div>
     <button id="export" class="btn big" disabled>Download report (.md)</button>
     <span id="expmsg" class="msg"></span>
   </section>

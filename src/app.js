@@ -8,8 +8,10 @@
     transcripts: SampleData.SAMPLES.map(function (s) { return { id: s.id, title: s.title, text: s.text }; }),
     findings: [], audit: { items: [], total: 0, risky: 0, good: 0 },
     usage: { mode: 'demo', calls: 0, tokens: 0, models: [] },
-    runSeconds: 0, reviewStart: 0, baselineMin: 20
+    runSeconds: 0, reviewStart: 0, baselineMin: 20,
+    measured: null // { id, words, seconds } set by the founder's own stopwatch
   };
+  function stage(n) { $('scene').setAttribute('data-stage', n); }
 
   // ---------- step 1: hypotheses ----------
   function renderHyps() {
@@ -19,11 +21,12 @@
     $('lock').disabled = state.locked;
     $('lockmsg').textContent = state.locked ? 'Locked. The agent cannot see a different version of what you believed.' : '';
   }
-  $('lock').onclick = function () {
+  function lockHyps() {
     var vals = Array.prototype.map.call(document.querySelectorAll('#hyps input'), function (i) { return i.value.trim(); });
-    if (vals.some(function (v) { return !v; })) { $('lockmsg').textContent = 'Fill all three hypotheses first.'; return; }
-    state.hypotheses = vals; state.locked = true; renderHyps();
-  };
+    if (vals.some(function (v) { return !v; })) { $('lockmsg').textContent = 'Fill all three hypotheses first.'; return false; }
+    state.hypotheses = vals; state.locked = true; renderHyps(); return true;
+  }
+  $('lock').onclick = lockHyps;
 
   // ---------- step 2: transcripts ----------
   function renderTranscripts() {
@@ -34,8 +37,16 @@
   $('addT').onclick = function () {
     var title = $('newTitle').value.trim() || 'Interview', text = $('newText').value.trim();
     if (!text) return;
-    state.transcripts.push({ id: 'T' + (state.transcripts.length + 1), title: title, text: text });
-    $('newTitle').value = ''; $('newText').value = ''; renderTranscripts();
+    var nid = 'T' + (state.transcripts.length + 1);
+    while (state.transcripts.some(function (t) { return t.id === nid; })) nid += 'x';
+    state.transcripts.push({ id: nid, title: title, text: text });
+    $('newTitle').value = ''; $('newText').value = ''; renderTranscripts(); fillSwSelect();
+  };
+
+  $('addFr').onclick = function () {
+    var f = SampleData.FRENCH_SAMPLE;
+    if (state.transcripts.some(function (t) { return t.id === f.id; })) return;
+    state.transcripts.push({ id: f.id, title: f.title, text: f.text }); renderTranscripts(); fillSwSelect();
   };
 
   // ---------- step 3: run ----------
@@ -52,7 +63,7 @@
     return c;
   }
 
-  $('run').onclick = async function () {
+  async function runAnalysis() {
     if (!state.locked) { $('runmsg').textContent = 'Lock your hypotheses first (step 1).'; $('s1').scrollIntoView(); return; }
     var m = mode(), meter = { mode: m, calls: 0, tokens: 0, models: [] };
     var call = null;
@@ -61,7 +72,7 @@
       if (!cfgs.length) { $('runmsg').textContent = 'Add at least one free key, or tick Ollama.'; return; }
       call = Providers.makeChain(cfgs, meter);
     }
-    $('run').disabled = true; $('runmsg').textContent = 'Running...';
+    $('run').disabled = true; $('runmsg').textContent = 'Running...'; stage(1);
     var t0 = performance.now(), findings = [], items = [], total = 0, risky = 0, good = 0, failed = [];
     for (var i = 0; i < state.transcripts.length; i++) {
       var t = state.transcripts[i];
@@ -70,7 +81,7 @@
         var r;
         if (m === 'demo') {
           var turns = Core.parseTranscript(t.text);
-          var cand = (DemoRun.DEMO[t.id] || []).map(function (x) { return { hypothesis: x.hypothesis, stance: x.stance, quote: x.quote }; });
+          var cand = (DemoRun.DEMO[t.id] || []).map(function (x) { return { hypothesis: x.hypothesis, stance: x.stance, quote: x.quote, why: x.why }; });
           r = { findings: Core.verifyFindings(cand, turns, t.id), audit: Core.auditQuestions(turns) };
         } else {
           r = await Core.analyzeTranscript(t, state.hypotheses, call);
@@ -78,7 +89,7 @@
         findings = findings.concat(r.findings);
         r.audit.items.forEach(function (x) { x.transcript = t.id; items.push(x); });
         total += r.audit.total; risky += r.audit.risky; good += r.audit.good;
-        if (m === 'demo' && !(DemoRun.DEMO[t.id])) failed.push(t.id + ' (no cached run: use Live mode for your own transcripts)');
+        if (m === "demo" && !(DemoRun.DEMO[t.id])) failed.push(t.id + ' (no cached run: use Live mode for your own transcripts)');
       } catch (e) { failed.push(t.id + ': ' + e.message); }
     }
     findings.forEach(function (f) { if (!f.verified) f.decision = 'reject'; });
@@ -88,7 +99,17 @@
     $('run').disabled = false;
     $('runmsg').textContent = failed.length ? 'Done with problems: ' + failed.join(' | ') : 'Done. Now review each finding below.';
     ['s4', 's5', 's6'].forEach(function (id) { $(id).hidden = false; });
-    renderAll(); $('s4').scrollIntoView();
+    stage(2); renderAll(); $('s4').scrollIntoView();
+  }
+  $('run').onclick = runAnalysis;
+
+  // one-click path for judges: lock + demo run, then the human decides everything
+  $('guide').onclick = async function () {
+    document.querySelector('input[name=mode][value=demo]').checked = true; $('live').hidden = true;
+    if (!state.locked && !lockHyps()) return;
+    await runAnalysis();
+    $('guidemsg').textContent = 'Now your turn: reject the red NOT VERIFIED quote (it cannot be accepted), then accept or reject each finding. Export unlocks only when none is left.';
+    if (!$('gbar')) { var d = document.createElement('div'); d.id = 'gbar'; d.className = 'guidebar'; d.textContent = 'Your checkpoint: decide every finding below. There is no accept-all.'; $('s4').insertBefore(d, $('findings')); }
   };
 
   // ---------- step 4: review ----------
@@ -97,13 +118,14 @@
     state.findings.forEach(function (f) { (by[f.transcript] = by[f.transcript] || []).push(f); });
     state.transcripts.forEach(function (t) {
       if (!by[t.id]) return;
-      html += '<div class="fgroup">' + esc(t.id) + ' - ' + esc(t.title) + '</div>';
-      by[t.id].forEach(function (f) {
+      html += '<div class="fgroup">' + esc(t.id) + ' - ' + esc(t.title) + ' <span class="hint">(contradicting findings first)</span></div>';
+      var ord = { contradicts: 0, unclear: 1, supports: 2 };
+      by[t.id].slice().sort(function (a, b) { return ord[a.stance] - ord[b.stance]; }).forEach(function (f) {
         html += '<div class="f' + (f.verified ? '' : ' bad') + '"><div><div class="q">&ldquo;' + esc(f.quote) + '&rdquo;</div><div class="meta">' +
           '<span class="b">' + esc(f.hypothesis) + '</span><span class="b ' + (f.stance === 'supports' ? 'sup' : f.stance === 'contradicts' ? 'con' : '') + '">' + esc(f.stance) + '</span>' +
           (f.verified ? '<span class="b ok">&#10003; verified verbatim (' + esc(f.speaker) + ')</span>' : '<span class="b no">&#10007; NOT VERIFIED: ' + esc(f.reason) + '</span>') +
           (f.weak ? '<span class="b weak" title="' + esc(f.weakWhy) + '">weak: ' + esc(f.weakWhy) + '</span>' : '') +
-          '</div></div><div class="acts">' +
+          '</div>' + (f.why ? '<div class="why">Model&#39;s reason (not checked by code): ' + esc(f.why) + '</div>' : '') + '</div><div class="acts">' +
           (f.verified ? '<button class="btn small acc' + (f.decision === 'accept' ? ' sel' : '') + '" data-d="accept" data-id="' + f.id + '">Accept</button>' : '') +
           '<button class="btn small rej' + (f.decision === 'reject' ? ' sel' : '') + '" data-d="reject" data-id="' + f.id + '">Reject</button></div></div>';
       });
@@ -138,16 +160,43 @@
     var u = state.usage;
     $('usage').innerHTML = '<b>AI usage this run</b> (feeds the disclosure): mode <b>' + esc(u.mode) + '</b>, model calls <b>' + u.calls + '</b>, approx tokens <b>' + u.tokens + '</b>, models: ' + esc(u.models.join(', ') || 'none (cached demo replay, no model called)') + '.';
     var review = state.reviewStart ? (performance.now() - state.reviewStart) / 1000 : 0;
-    var base = state.baselineMin * state.transcripts.length * 60, mine = state.runSeconds + review;
-    $('saved').innerHTML = '<b>Time-saved estimate</b>: manual baseline <input id="base" type="number" min="1" value="' + state.baselineMin + '" style="width:70px;display:inline"> min per transcript (<b>an assumption you can edit</b>) = ' + fmt(base) +
+    var words = state.transcripts.reduce(function (n, t) { return n + wc(t.text); }, 0), base, baseLabel;
+    if (state.measured) {
+      base = state.measured.seconds / state.measured.words * words;
+      baseLabel = 'manual baseline <b>measured by you</b> on ' + esc(state.measured.id) + ' (' + state.measured.words + ' words in ' + fmt(state.measured.seconds) + '), scaled by word count to ' + words + ' words = ' + fmt(base);
+    } else {
+      base = state.baselineMin * state.transcripts.length * 60;
+      baseLabel = 'manual baseline <input id="base" type="number" min="1" value="' + state.baselineMin + '" style="width:70px;display:inline"> min per transcript (<b>an assumption you can edit</b>) = ' + fmt(base);
+    }
+    var mine = state.runSeconds + review;
+    $('saved').innerHTML = '<b>Time-saved estimate</b>: ' + baseLabel +
       (u.mode === 'demo'
         ? '. Demo replay calls no model, so no saving is claimed here. Run Live mode to measure agent run time plus your review time.'
         : '. Measured here: agent run ' + fmt(state.runSeconds) + ' + your review so far ' + fmt(review) + ' = ' + fmt(mine) + '.' + (base > mine ? ' Estimated saving about <b>' + fmt(base - mine) + '</b>.' : ''));
+    var nx = Core.nextSteps(v);
+    $('nextsteps').innerHTML = '<b>What to do next</b><ul>' + nx.map(function (n) { return '<li><b>' + n.key + '</b>: ' + esc(n.text) + '</li>'; }).join('') + '</ul>';
+    var bm = Core.biasMirror(state.findings);
+    $('mirror').innerHTML = '<b>Your decisions (confirmation-bias check)</b><div' + (bm.flag ? ' class="mirror-flag"' : '') + '>' + esc(bm.message) + '</div>';
     var b = $('base'); if (b) b.onchange = function () { state.baselineMin = Math.max(1, +b.value || 20); renderResults(); };
     var p = pendingCount();
     $('export').disabled = p > 0;
+    stage(state.findings.length && p === 0 ? 3 : (state.findings.length ? 2 : 0));
     $('expmsg').textContent = p > 0 ? p + ' finding(s) still need your decision.' : 'All findings decided. You can export.';
   }
+  function wc(t) { return String(t).split(/\s+/).filter(Boolean).length; }
+  function fillSwSelect() {
+    $('swT').innerHTML = state.transcripts.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.id) + ' (' + wc(t.text) + ' words)</option>'; }).join('');
+  }
+  var swStart = 0;
+  $('swBtn').onclick = function () {
+    if (!swStart) { swStart = performance.now(); $('swBtn').textContent = 'Stop timer'; $('swMsg').textContent = 'Timing... code the transcript by hand now.'; }
+    else { var m = (performance.now() - swStart) / 60000; swStart = 0; $('swBtn').textContent = 'Start timer'; $('swMin').value = m.toFixed(1); $('swMsg').textContent = 'Stopped. Press "Use my measurement".'; }
+  };
+  $('swSave').onclick = function () {
+    var min = +$('swMin').value, t = state.transcripts.filter(function (x) { return x.id === $('swT').value; })[0];
+    if (!(min > 0) || !t) { $('swMsg').textContent = 'Enter the minutes you measured.'; return; }
+    state.measured = { id: t.id, words: wc(t.text), seconds: min * 60 }; $('swMsg').textContent = 'Saved.'; renderResults();
+  };
   function renderAll() { renderFindings(); renderAudit(); renderResults(); }
 
   $('export').onclick = function () {
@@ -157,6 +206,6 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   };
 
-  renderHyps(); renderTranscripts();
+  renderHyps(); renderTranscripts(); fillSwSelect();
   window.__state = state; // for tests
 })();

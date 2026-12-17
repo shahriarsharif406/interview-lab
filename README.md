@@ -29,11 +29,15 @@ Related tools exist (for example FaultLine on Devpost, `npow/elicit` on GitHub, 
 - **Quotes are verified by code, not by a model.** A quote must appear verbatim inside one interviewee turn. Invented quotes and the founder's own words are rejected.
 - **You write your hypotheses first and lock them.** Verdicts then count only evidence you accepted.
 - **Answers to leading or hypothetical questions are tagged weak** and do not count toward a verdict.
-- **Small free models are enough**, because the judging step is deterministic code.
+- **Small free models are enough**, because the judging step is deterministic code. Measured on a small controlled test: see [docs/EVAL.md](docs/EVAL.md).
+- **It checks you too.** After you decide, a confirmation-bias check compares how often you accepted supporting vs contradicting findings. Contradicting findings are shown first.
+- **Time saved is measurable.** A built-in stopwatch lets you replace our assumed baseline with your own measured one.
+- **Not English-only.** The verifier handles accents and guillemets (French sample included). The question audit is English-only.
 
 ## Tests
 ```
-node tests/test.js            # 10 unit tests, no dependencies
+node tests/test.js            # 14 unit tests, no dependencies
+node tests/eval.js            # measured verifier evaluation, rewrites docs/EVAL.md
 python3 tests/e2e.py          # headless browser run of demo mode (needs playwright + Chrome)
 python3 tests/e2e_live.py     # live mode with the network mocked: Gemini 429 -> Groq fallback, fabricated quote rejected
 ```

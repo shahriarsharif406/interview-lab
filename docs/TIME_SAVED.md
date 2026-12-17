@@ -17,6 +17,7 @@ Manual: 5 x 20 = **100 min**. With Interview Lab: about 1 min run + about 5-10 m
 This is an estimate built on an assumed baseline. We do not present it as a measurement. The app shows the same arithmetic live: in Live mode it times the agent run and the founder's review, and in Demo mode it claims no saving because no model runs.
 
 ## How to replace the assumptions with measurements (30 minutes)
+0. The app has a stopwatch box in step 6: time yourself coding one transcript by hand, enter the minutes, and the baseline switches from our assumption to your measurement (scaled by word count).
 1. One person codes the 5 synthetic transcripts by hand against the 3 hypotheses with a stopwatch.
 2. Another person runs Live mode and reads the on-screen times.
 3. Put both numbers in the table above.

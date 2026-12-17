@@ -16,8 +16,16 @@ with sync_playwright() as p:
 
     # run before locking must be refused
     pg.click("#run"); assert "Lock" in pg.inner_text("#runmsg"), "run allowed before lock"
-    pg.click("#lock"); assert "Locked" in pg.inner_text("#lockmsg")
-    pg.click("#run"); pg.wait_for_selector("#s4:not([hidden])")
+    # French sample can be added; judge path must NOT auto-accept anything
+    pg.click("#addFr"); assert pg.locator("#tlist details").count() == 6
+    pg.click("#guide"); pg.wait_for_selector("#s4:not([hidden])")
+    assert "Locked" in pg.inner_text("#lockmsg")
+    assert pg.is_disabled("#export"), "guided path must not bypass the checkpoint"
+    assert pg.locator(".f:not(.bad) .btn.sel").count() == 0, "guided path must not pre-decide verified findings"
+    assert pg.get_attribute("#scene", "data-stage") == "2"
+    print("why lines:", pg.locator(".why").count()); assert pg.locator(".why").count() >= 20, "findings should show the model's reason"
+    first_stance = pg.locator(".fgroup").first.evaluate("e => e.nextElementSibling.querySelector('.meta .b:nth-child(2)').textContent")
+    print("first finding in T1 group stance:", first_stance)
     assert pg.is_disabled("#export"), "export must be disabled before review"
     n_ver = pg.locator("button[data-d=accept]").count()
     n_bad = pg.locator(".f.bad").count()
@@ -37,12 +45,19 @@ with sync_playwright() as p:
         if not pg.is_disabled("#export"): break
         pg.locator(".f:not(.bad):not(:has(.sel)) button[data-d=accept]").first.click()
     assert not pg.is_disabled("#export"), "export should enable after all decisions"
+    assert pg.get_attribute("#scene", "data-stage") == "3"
+    assert "confirmation-bias" in pg.inner_text("#mirror")
+    assert "What to do next" in pg.inner_text("#nextsteps")
     pg.locator("#s5").scroll_into_view_if_needed(); pg.screenshot(path=str(shots / "03-audit.png"))
     pg.locator("#s6").scroll_into_view_if_needed(); pg.screenshot(path=str(shots / "04-verdicts.png"))
     with pg.expect_download() as d: pg.click("#export")
     path = d.value.path(); md = pathlib.Path(path).read_text()
+    assert "confirmation-bias check" in md and "## Next steps" in md
     assert "twenty euros" not in md.split("## Accepted evidence")[1].split("## Rejected")[0]
     assert "NOT VERIFIED" in md
+    # stopwatch baseline: 4 minutes on T1 replaces the assumption
+    pg.fill("#swMin", "4"); pg.select_option("#swT", "T1"); pg.click("#swSave")
+    assert "measured by you" in pg.inner_text("#saved")
     print("report bytes:", len(md))
     b.close()
 

@@ -90,6 +90,19 @@
     ].join('\n') }
   ];
 
-  var api = { HYPOTHESES: HYPOTHESES, SAMPLES: SAMPLES };
+
+  /* Optional French sample (synthetic, invented). Shows the verifier is not English-only (accents, guillemets, narrow spaces). */
+  var FRENCH_SAMPLE = { id: 'T6', title: 'Élodie, graphiste (français)', text: [
+    'Fondateur : Racontez-moi la dernière fois qu\u2019un client a payé en retard.',
+    'Élodie : Le mois dernier, une agence me devait 2\u202f400 euros. La facture avait 38 jours de retard.',
+    'Fondateur : Qu\u2019avez-vous fait ?',
+    'Élodie : J\u2019ai envoyé deux relances, mais chaque mail m\u2019a pris un quart d\u2019heure parce que je n\u2019ose pas être trop directe.',
+    'Fondateur : À quelle fréquence cela arrive-t-il ?',
+    'Élodie : À peu près une fois par mois, parfois deux.',
+    'Fondateur : Utilisez-vous un outil pour ça ?',
+    'Élodie : J\u2019ai testé un tableur, mais je l\u2019ai abandonné au bout de trois semaines.'
+  ].join('\n') };
+
+  var api = { HYPOTHESES: HYPOTHESES, SAMPLES: SAMPLES, FRENCH_SAMPLE: FRENCH_SAMPLE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SampleData = api;
 })(typeof window !== 'undefined' ? window : globalThis);

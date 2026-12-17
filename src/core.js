@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  var FOUNDER_LABELS = /^(founder|interviewer|me|q|host)$/i;
+  var FOUNDER_LABELS = /^(founder|founders|interviewer|me|q|host|fondateur|fondatrice|intervieweur|intervieweuse)$/i;
 
   // ---------- transcript parsing ----------
   function parseTranscript(text) {
@@ -10,7 +10,7 @@
     String(text || '').split(/\r?\n/).forEach(function (raw) {
       var line = raw.trim();
       if (!line) return;
-      var m = line.match(/^([A-Za-z][A-Za-z .'-]{0,30}):\s*(.*)$/);
+      var m = line.match(/^(\p{L}[\p{L} .'-]{0,30}):\s*(.*)$/u);
       if (m) {
         turns.push({ speaker: m[1].trim(), role: FOUNDER_LABELS.test(m[1].trim()) ? 'founder' : 'interviewee', text: m[2].trim() });
       } else if (turns.length) {
@@ -23,6 +23,8 @@
   // ---------- quote verification (the core trust mechanism) ----------
   function normalize(s) {
     return String(s || '')
+      .normalize('NFC')
+      .replace(/[\u00ab\u00bb]/g, '"')
       .replace(/[\u2018\u2019\u02bc]/g, "'")
       .replace(/[\u201c\u201d]/g, '"')
       .replace(/[\u2013\u2014]/g, '-')
@@ -94,7 +96,7 @@
       'Hypotheses the founder wants to test:',
       hs,
       '',
-      'Return ONLY a JSON array (max 6 items). Each item: {"hypothesis":"H1|H2|H3|NEW","stance":"supports|contradicts|unclear","quote":"..."}.',
+      'Return ONLY a JSON array (max 6 items). Each item: {"hypothesis":"H1|H2|H3|NEW","stance":"supports|contradicts|unclear","quote":"...","why":"one short sentence: why this quote bears on the hypothesis"}.',
       'Rules: "quote" must be copied EXACTLY, character for character, from a single line spoken by the interviewee (never the founder).',
       'Do not paraphrase. Do not merge lines. If nothing fits, return [].',
       '',
@@ -114,7 +116,7 @@
       return arr.filter(function (x) { return x && typeof x.quote === 'string'; }).map(function (x) {
         var h = String(x.hypothesis || 'NEW').toUpperCase();
         var st = String(x.stance || 'unclear').toLowerCase();
-        return { hypothesis: /^H\d$/.test(h) ? h : 'NEW', stance: ['supports', 'contradicts', 'unclear'].indexOf(st) !== -1 ? st : 'unclear', quote: x.quote };
+        return { hypothesis: /^H\d$/.test(h) ? h : 'NEW', stance: ['supports', 'contradicts', 'unclear'].indexOf(st) !== -1 ? st : 'unclear', quote: x.quote, why: typeof x.why === 'string' ? x.why.slice(0, 240) : '' };
       });
     } catch (e) { return []; }
   }
@@ -130,7 +132,7 @@
       }
       return {
         id: transcriptId + '-' + (n + 1), transcript: transcriptId,
-        hypothesis: c.hypothesis, stance: c.stance, quote: c.quote,
+        hypothesis: c.hypothesis, stance: c.stance, quote: c.quote, why: c.why || '',
         verified: v.ok, reason: v.ok ? '' : v.reason, speaker: v.ok ? v.speaker : '',
         weak: weak, weakWhy: weakWhy, decision: null
       };
@@ -161,6 +163,38 @@
     });
   }
 
+  // ---------- confirmation-bias mirror (rule-based) ----------
+  // Compares how often the founder accepted supporting vs contradicting findings (verified ones only).
+  function biasMirror(findings) {
+    var d = findings.filter(function (f) { return f.verified && f.decision && f.stance !== 'unclear'; });
+    function rate(st) {
+      var xs = d.filter(function (f) { return f.stance === st; });
+      var acc = xs.filter(function (f) { return f.decision === 'accept'; }).length;
+      return { n: xs.length, accepted: acc, rate: xs.length ? acc / xs.length : null };
+    }
+    var sup = rate('supports'), con = rate('contradicts'), flag = false, msg;
+    if (sup.n < 2 || con.n < 2) msg = 'Too few decided findings on one side to compare (needs at least 2 supporting and 2 contradicting).';
+    else {
+      var gap = Math.round(100 * (sup.rate - con.rate));
+      flag = gap >= 30;
+      msg = 'You accepted ' + sup.accepted + ' of ' + sup.n + ' supporting and ' + con.accepted + ' of ' + con.n + ' contradicting findings.' +
+        (flag ? ' You rejected contradicting evidence noticeably more often (gap ' + gap + ' points). Re-read the rejected contradicting quotes once more.' : ' No large gap between the two sides.');
+    }
+    return { supports: sup, contradicts: con, flag: flag, message: msg };
+  }
+
+  // What to do next, per hypothesis, from the verdict label (rule-based, no model call).
+  function nextSteps(verdicts) {
+    return verdicts.map(function (v) {
+      var t;
+      if (v.label === 'Not enough evidence yet') t = 'Run at least ' + Math.max(1, 2 - (v.supportInterviews + v.contradictInterviews)) + ' more interview(s) that ask about past behaviour on this topic.';
+      else if (v.label === 'Mixed evidence') t = 'Split the interviews by customer type; the two sides may be two different segments.';
+      else if (v.label === 'Leaning contradicted') t = 'Look for the strongest contradicting quote, then rewrite or drop this hypothesis before building.';
+      else t = 'Test it once more with a different customer segment before you rely on it.';
+      return { key: v.key, text: t };
+    });
+  }
+
   // ---------- export ----------
   function exportMarkdown(state) {
     var L = [];
@@ -178,11 +212,17 @@
       L.push('| ' + v.key + ' | ' + v.supportInterviews + ' | ' + v.contradictInterviews + ' | ' + v.label + ' |');
     });
     L.push('');
+    L.push('## Next steps');
+    nextSteps(hypothesisVerdicts(state.hypotheses, state.findings)).forEach(function (n) { L.push('- ' + n.key + ': ' + n.text); });
+    L.push('');
+    L.push('## Your decisions (confirmation-bias check)');
+    L.push(biasMirror(state.findings).message);
+    L.push('');
     L.push('## Accepted evidence');
     var acc = state.findings.filter(function (f) { return f.decision === 'accept' && f.verified; });
     if (!acc.length) L.push('_None accepted._');
     acc.forEach(function (f) {
-      L.push('- **' + f.hypothesis + ' / ' + f.stance + '** (' + f.transcript + ', ' + f.speaker + ')' + (f.weak ? ' - WEAK: ' + f.weakWhy : '') + ': "' + f.quote + '"');
+      L.push('- **' + f.hypothesis + ' / ' + f.stance + '** (' + f.transcript + ', ' + f.speaker + ')' + (f.weak ? ' - WEAK: ' + f.weakWhy : '') + ': "' + f.quote + '"' + (f.why ? ' (model\'s reason, unchecked: ' + f.why + ')' : ''));
     });
     L.push('');
     L.push('## Rejected or unverified (kept for the audit trail)');
@@ -206,7 +246,7 @@
     parseTranscript: parseTranscript, normalize: normalize, verifyQuote: verifyQuote,
     classifyQuestion: classifyQuestion, auditQuestions: auditQuestions, precedingQuestion: precedingQuestion,
     buildPrompt: buildPrompt, parseModelJson: parseModelJson, verifyFindings: verifyFindings,
-    analyzeTranscript: analyzeTranscript, hypothesisVerdicts: hypothesisVerdicts, exportMarkdown: exportMarkdown
+    analyzeTranscript: analyzeTranscript, hypothesisVerdicts: hypothesisVerdicts, biasMirror: biasMirror, nextSteps: nextSteps, exportMarkdown: exportMarkdown
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Core = api;

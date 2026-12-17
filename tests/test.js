@@ -1,7 +1,7 @@
 // Run: node tests/test.js   (no dependencies)
 const assert = require('assert');
 const C = require('../src/core.js');
-const { SAMPLES, HYPOTHESES } = require('../data/samples.js');
+const { SAMPLES, HYPOTHESES, FRENCH_SAMPLE } = require('../data/samples.js');
 const { DEMO } = require('../data/demo-run.js');
 let passed = 0;
 const t = (name, fn) => Promise.resolve().then(fn).then(() => { passed++; console.log('ok  ' + name); }).catch(e => { console.error('FAIL ' + name + '\n  ' + e.message); process.exitCode = 1; });
@@ -83,6 +83,43 @@ const t = (name, fn) => Promise.resolve().then(fn).then(() => { passed++; consol
     assert.strictEqual(v[2].label, 'Leaning supported');        // H3: T3,T5 vs T2 only (T4 contradiction is an answer to a risky question = weak, T4 fabrication unverified)
     all.forEach(f => { f.decision = 'reject'; });
     assert.strictEqual(C.hypothesisVerdicts(HYPOTHESES, all)[1].label, 'Not enough evidence yet');
+  });
+
+
+  await t('French sample: accents, guillemets, decomposed Unicode and Fondateur label', () => {
+    const turns = C.parseTranscript(FRENCH_SAMPLE.text);
+    assert.strictEqual(turns[0].role, 'founder');
+    assert.strictEqual(turns[1].role, 'interviewee');
+    assert.strictEqual(turns[1].speaker, '\u00c9lodie');
+    assert.ok(C.verifyQuote('\u00ab \u00c0 peu pr\u00e8s une fois par mois \u00bb', turns).ok);
+    assert.ok(C.verifyQuote('\u00c0 peu pr\u00e8s une fois par mois'.normalize('NFD'), turns).ok);
+    assert.ok(!C.verifyQuote('A peu pres une fois par mois', turns).ok);
+    const f = C.verifyFindings(DEMO.T6.map(x => Object.assign({}, x)), turns, 'T6');
+    assert.ok(f.every(x => x.verified), 'all cached French findings verify');
+  });
+
+  await t('why field is parsed, trimmed and carried through verification', () => {
+    const r = C.parseModelJson('[{"hypothesis":"H1","stance":"supports","quote":"About once a month.","why":"' + 'x'.repeat(400) + '"}]');
+    assert.strictEqual(r[0].why.length, 240);
+    const f = C.verifyFindings(r, C.parseTranscript(SAMPLES[2].text), 'T3');
+    assert.strictEqual(f[0].why.length, 240);
+    assert.ok(C.buildPrompt('x', HYPOTHESES).indexOf('"why"') !== -1);
+  });
+
+  await t('bias mirror flags a big acceptance gap and stays quiet with too little data', () => {
+    const mk = (stance, decision) => ({ verified: true, stance, decision });
+    const biased = [mk('supports','accept'), mk('supports','accept'), mk('contradicts','reject'), mk('contradicts','reject'), mk('contradicts','accept')];
+    assert.ok(C.biasMirror(biased).flag);
+    const even = [mk('supports','accept'), mk('supports','reject'), mk('contradicts','accept'), mk('contradicts','reject')];
+    assert.ok(!C.biasMirror(even).flag);
+    assert.ok(!C.biasMirror([mk('supports','accept')]).flag);
+    assert.ok(/Too few/.test(C.biasMirror([mk('supports','accept')]).message));
+  });
+
+  await t('next steps follow the verdict label', () => {
+    const n = C.nextSteps([{ key: 'H1', supportInterviews: 0, contradictInterviews: 0, label: 'Not enough evidence yet' }, { key: 'H2', supportInterviews: 2, contradictInterviews: 2, label: 'Mixed evidence' }]);
+    assert.ok(/2 more interview/.test(n[0].text));
+    assert.ok(/segment/.test(n[1].text));
   });
 
   await t('markdown export lists only accepted verified quotes in the evidence section', () => {
