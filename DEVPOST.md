@@ -20,7 +20,7 @@ Plain HTML and JavaScript, no server. Free models only: Gemini free tier, Groq f
 Free-tier limits change often, so we made demo mode and an offline path first-class. Models paraphrase when told to quote, so we stopped trusting them to judge and moved the judging into code.
 
 ## Accomplishments
-14 unit tests, a measured evaluation of the verifier (see docs/EVAL.md: a small test the team wrote itself, so it shows the rules behave as designed, not real-world accuracy), plus browser tests for demo mode and for live mode with a mocked network (a provider fails with 429, the fallback answers, a fabricated quote is rejected).
+15 unit tests, a measured evaluation of the verifier (see docs/EVAL.md: a small test the team wrote itself, so it shows the rules behave as designed, not real-world accuracy), plus browser tests for demo mode and for live mode with a mocked network (a provider fails with 429, the fallback answers, a fabricated quote is rejected).
 
 ## What we learned
 The valuable part is not the summary. It is a clear line between what the model proposed and what a human accepted.
@@ -39,7 +39,7 @@ Live demo: https://shahriarsharif406.github.io/interview-lab/ (works with no key
 Repo: https://github.com/shahriarsharif406/interview-lab
 
 ## Submission checklist
-- [ ] Video of 3 minutes or less showing a full run with the checkpoint (YouTube or Vimeo)
+- [ ] Video of 3 minutes or less showing a full run with the checkpoint (YouTube or Vimeo). Draft is made; upload and paste the link.
 - [ ] Public repo with install steps (README)
 - [ ] Architecture diagram: docs/architecture.png
 - [ ] AI Disclosure: docs/AI_DISCLOSURE.md (fill the plan name in section C)
