@@ -7,9 +7,9 @@
 |---|---|---|
 | Quote verification + question audit for 5 transcripts | 0.74 ms per pass in Node (average of 200 passes) | **Measured** |
 | Manual baseline: read, highlight and tag one interview against 3 hypotheses | 20 min per transcript, 100 min for 5 | **Assumption** (editable in the app) |
-| Agent run in Live mode | 5 calls, usually a few seconds each | **Estimate**, depends on provider and queue |
+| Agent run in Live mode | about 20 s for 5 transcripts (app timer) | **Measured once**, same live run; varies with provider and queue |
 | Founder review of every finding | about 1 min per transcript, 5 min for 5 | **Estimate** |
-| Tokens per run | about 2,500 | **Estimate** (see AI Disclosure) |
+| Model calls and tokens per run | 5 calls, 3,235 tokens (app meter, approximate) | **Measured once**, live Gemini run, Dec 17, 2026 (see AI Disclosure) |
 
 ## Worked estimate (5 interviews)
 Manual: 5 x 20 = **100 min**. With Interview Lab: about 1 min run + about 5-10 min review = **6-11 min**. Estimated saving **about 90 min**, roughly 90%.

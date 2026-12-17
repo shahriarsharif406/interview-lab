@@ -4,13 +4,14 @@
 | Mode | Model / provider | Role | Plan | Calls per run (5 transcripts) | Tokens per run |
 |---|---|---|---|---|---|
 | Demo (default) | none | replays a cached result; verifier and audit are plain code | n/a | 0 | 0 |
-| Live, option 1 | Google Gemini via AI Studio, default `gemini-3.5-flash-lite` (editable; if the model returns 404 the app lists the key's available Flash models, picks the lightest stable one and retries, which counts as one extra call) | proposes candidate findings as JSON: hypothesis, stance, quote | free tier, user's own key | 5 (1 per transcript) | about 2,500 (estimate) |
-| Live, option 2 | Groq, default `openai/gpt-oss-20b` (editable) | same role, used if option 1 fails | free tier, user's own key | 5 | about 2,500 (estimate) |
-| Live, option 3 | Ollama running `qwen3:8b` locally (editable) | same role, fully offline | free, open-weight | 5 | about 2,500 (estimate) |
+| Live, option 1 | Google Gemini via AI Studio, default `gemini-3.5-flash-lite` (editable; if the model returns 404 the app lists the key's available Flash models, picks the lightest stable one and retries, which counts as one extra call) | proposes candidate findings as JSON: hypothesis, stance, quote | free tier, user's own key | 5 (1 per transcript) | **3,235 measured in one live run** (Dec 17, 2026; see below) |
+| Live, option 2 | Groq, default `openai/gpt-oss-20b` (editable) | same role, used if option 1 fails | free tier, user's own key | 5 | same order as option 1, not measured |
+| Live, option 3 | Ollama running `qwen3:8b` locally (editable) | same role, fully offline | free, open-weight | 5 | same order as option 1, not measured |
 
 - Worst case (every provider tried for every transcript): 15 calls. The in-app usage meter counts every attempt and every token the provider reports, and prints the numbers after each run.
 - The runtime prompt also asks the model for a one-line "why" per finding. It is shown to the founder as unchecked model text and never affects verification or verdicts. This adds a few tokens per finding, so the estimate below is slightly low.
-- Token estimate: the real prompts for the 5 sample transcripts are about 1,950 tokens in total, plus about 570 tokens of output in the cached demo result, so about 2,500 per run. Computed as characters divided by 4. It has **not** been measured against a live provider (the build environment cannot reach those hosts), so treat it as an estimate. The live meter shows the real number.
+- **Measured live run (Dec 17, 2026):** Gemini free tier, model `gemini-3.5-flash-lite`, 5 transcripts, mode live, **5 model calls, 3,235 tokens**, no fallback needed. The token figure is the app's own meter (characters divided by 4 for prompt and reply), not a provider invoice, so read it as approximate. It is one run, not an average. Groq and Ollama have not been measured; their figures stay unmeasured estimates of the same order.
+- Earlier pre-launch estimate (about 2,500 tokens, from the cached demo) was low, mainly because the model also writes a one-line reason per finding.
 - No paid credits, no paid plans and no paid API are used at runtime. Defaults are editable, so if a provider renames or retires a model the user can type another free one.
 - Free tiers may use inputs to improve provider models. The synthetic transcripts are invented, so nothing private is sent. Use Ollama for anything sensitive.
 
