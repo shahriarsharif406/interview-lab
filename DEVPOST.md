@@ -35,8 +35,8 @@ FaultLine (Devpost), npow/elicit (GitHub), Unpitched and Validar also analyse in
 JavaScript, HTML, CSS, Gemini API (free tier), Groq API (free tier), Ollama, GitHub Pages
 
 ## Try it
-Live demo: https://shahariar-ai.github.io/interview-lab/ (works with no key; Demo mode)
-Repo: https://github.com/shahariar-ai/interview-lab
+Live demo: https://shahriarsharif406.github.io/interview-lab/ (works with no key; Demo mode)
+Repo: https://github.com/shahriarsharif406/interview-lab
 
 ## Submission checklist
 - [ ] Video of 3 minutes or less showing a full run with the checkpoint (YouTube or Vimeo)
