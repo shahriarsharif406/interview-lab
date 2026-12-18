@@ -21,7 +21,7 @@ Quote verification, the question audit (leading / hypothetical / pitching rules)
 ## C. AI used to build the project
 | Tool | Role | Notes |
 |---|---|---|
-| Claude (Anthropic) via the team's Claude account | research on rules, free-tier limits and competitors; wrote the code, tests, synthetic transcripts and documents under the team's direction | build time only; not used at runtime. Team to confirm plan name before submitting: ____ |
+| Claude (Anthropic) via the team's Claude account | research on rules, free-tier limits and competitors; wrote the code, tests, synthetic transcripts and documents under the team's direction | build time only; not used at runtime. Claude Pro plan (paid subscription) |
 | Cached demo fixture | candidate findings in `data/demo-run.js` were drafted with Claude, then every quote was checked by the verifier tests | disclosed in the file header. One entry is a deliberately fabricated quote, marked INJECTED, to show the verifier working |
 
 ## D. Data
